@@ -1,0 +1,345 @@
+<div class="admin-page">
+  <div class="page-container">
+
+    <!-- Header -->
+    <div class="page-header">
+      <div>
+        <p class="section-label">Admin Panel</p>
+        <h1>Dashboard</h1>
+      </div>
+      <div class="admin-badge">⚙ Admin Mode</div>
+    </div>
+
+    @if (svc.currentUser().role !== 'admin') {
+      <div class="access-denied">
+        <div class="ad-icon">🔒</div>
+        <h3>Admin Access Required</h3>
+        <p>Switch to an Admin account using the user selector in the top navigation bar.</p>
+        <a routerLink="/" class="btn-primary">Go Home</a>
+      </div>
+    } @else {
+
+      <!-- Stats Cards -->
+      <div class="stats-grid">
+        <div class="stat-card teal">
+          <div class="sc-icon">📅</div>
+          <div class="sc-body">
+            <div class="sc-num">{{ svc.stats().total }}</div>
+            <div class="sc-label">Total Bookings</div>
+          </div>
+        </div>
+        <div class="stat-card gold">
+          <div class="sc-icon">✅</div>
+          <div class="sc-body">
+            <div class="sc-num">{{ svc.stats().confirmed }}</div>
+            <div class="sc-label">Confirmed</div>
+          </div>
+        </div>
+        <div class="stat-card rose">
+          <div class="sc-icon">⏳</div>
+          <div class="sc-body">
+            <div class="sc-num">{{ svc.stats().pending }}</div>
+            <div class="sc-label">Pending</div>
+          </div>
+        </div>
+        <div class="stat-card sage">
+          <div class="sc-icon">💰</div>
+          <div class="sc-body">
+            <div class="sc-num">${{ svc.stats().revenue }}</div>
+            <div class="sc-label">Revenue Earned</div>
+          </div>
+        </div>
+        <div class="stat-card ink">
+          <div class="sc-icon">🏥</div>
+          <div class="sc-body">
+            <div class="sc-num">{{ svc.stats().todayCount }}</div>
+            <div class="sc-label">Today's Appointments</div>
+          </div>
+        </div>
+        <div class="stat-card muted">
+          <div class="sc-icon">❌</div>
+          <div class="sc-body">
+            <div class="sc-num">{{ svc.stats().cancelled }}</div>
+            <div class="sc-label">Cancelled</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="tab-bar">
+        @for (tab of tabs; track tab.value) {
+          <button class="tab-btn" [class.active]="activeTab() === tab.value"
+            (click)="activeTab.set(tab.value)">
+            {{ tab.icon }} {{ tab.label }}
+          </button>
+        }
+      </div>
+
+      <!-- TAB: Overview -->
+      @if (activeTab() === 'overview') {
+        <div class="tab-content animate-fadeInUp">
+          <div class="overview-layout">
+            <div class="ov-col">
+              <h3 class="col-title">Today's Schedule</h3>
+              @if (svc.todayAppointments().length > 0) {
+                <div class="today-list">
+                  @for (appt of svc.todayAppointments(); track appt.id) {
+                    <div class="today-item">
+                      <div class="ti-time">{{ svc.formatTime(appt.time) }}</div>
+                      <div class="ti-info">
+                        <strong>{{ appt.userName }}</strong>
+                        <span>{{ svc.getServiceById(appt.serviceId)?.name }}</span>
+                        <span>{{ svc.getProviderById(appt.providerId)?.name }}</span>
+                      </div>
+                      <span class="badge badge-{{ appt.status }}">{{ appt.status }}</span>
+                    </div>
+                  }
+                </div>
+              } @else {
+                <p class="empty-note">No appointments scheduled for today.</p>
+              }
+            </div>
+
+            <div class="ov-col">
+              <h3 class="col-title">Upcoming (Next 7 Days)</h3>
+              @if (svc.upcomingAppointments().length > 0) {
+                <div class="today-list">
+                  @for (appt of svc.upcomingAppointments().slice(0, 6); track appt.id) {
+                    <div class="today-item">
+                      <div class="ti-date">
+                        <span>{{ getDayNum(appt.date) }}</span>
+                        <span>{{ getMonth(appt.date) }}</span>
+                      </div>
+                      <div class="ti-info">
+                        <strong>{{ appt.userName }}</strong>
+                        <span>{{ svc.getServiceById(appt.serviceId)?.name }}</span>
+                        <span class="ti-time-small">{{ svc.formatTime(appt.time) }}</span>
+                      </div>
+                      <span class="badge badge-{{ appt.status }}">{{ appt.status }}</span>
+                    </div>
+                  }
+                </div>
+              } @else {
+                <p class="empty-note">No upcoming appointments.</p>
+              }
+            </div>
+
+            <div class="ov-col">
+              <h3 class="col-title">Provider Workload</h3>
+              <div class="provider-load">
+                @for (provider of svc.providers; track provider.id) {
+                  <div class="pl-item">
+                    <div class="pl-avatar">{{ provider.avatar }}</div>
+                    <div class="pl-info">
+                      <strong>{{ provider.name }}</strong>
+                      <span>{{ getProviderApptCount(provider.id) }} appointments</span>
+                    </div>
+                    <div class="pl-bar-wrap">
+                      <div class="pl-bar" [style.width.%]="getProviderLoadPct(provider.id)"></div>
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- TAB: Appointments -->
+      @if (activeTab() === 'appointments') {
+        <div class="tab-content animate-fadeInUp">
+          <div class="table-controls">
+            <input type="text" class="search-input" placeholder="🔍  Search by name, service..."
+              [(ngModel)]="apptSearch" />
+            <select [(ngModel)]="apptStatusFilter" class="status-filter">
+              <option value="">All Statuses</option>
+              <option value="confirmed">Confirmed</option>
+              <option value="pending">Pending</option>
+              <option value="completed">Completed</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+          </div>
+
+          <div class="data-table">
+            <div class="dt-head">
+              <span>Patient</span>
+              <span>Service</span>
+              <span>Provider</span>
+              <span>Date &amp; Time</span>
+              <span>Price</span>
+              <span>Status</span>
+              <span>Actions</span>
+            </div>
+            @for (appt of filteredAllAppts(); track appt.id) {
+              <div class="dt-row">
+                <div class="dt-cell">
+                  <strong>{{ appt.userName }}</strong>
+                  <span>{{ appt.userEmail }}</span>
+                </div>
+                <div class="dt-cell">{{ svc.getServiceById(appt.serviceId)?.name }}</div>
+                <div class="dt-cell">{{ svc.getProviderById(appt.providerId)?.name }}</div>
+                <div class="dt-cell">
+                  <strong>{{ svc.formatDate(appt.date) }}</strong>
+                  <span>{{ svc.formatTime(appt.time) }}</span>
+                </div>
+                <div class="dt-cell">${{ appt.price }}</div>
+                <div class="dt-cell">
+                  <span class="badge badge-{{ appt.status }}">{{ appt.status }}</span>
+                </div>
+                <div class="dt-cell dt-actions">
+                  <select class="status-change" [value]="appt.status"
+                    (change)="changeStatus(appt.id, $event)">
+                    <option value="confirmed">Confirmed</option>
+                    <option value="pending">Pending</option>
+                    <option value="completed">Completed</option>
+                    <option value="cancelled">Cancelled</option>
+                  </select>
+                </div>
+              </div>
+            }
+            @if (filteredAllAppts().length === 0) {
+              <div class="dt-empty">No appointments match your search.</div>
+            }
+          </div>
+        </div>
+      }
+
+      <!-- TAB: Slots Management -->
+      @if (activeTab() === 'slots') {
+        <div class="tab-content animate-fadeInUp">
+          <div class="slots-layout">
+            <div class="slots-form-col">
+              <div class="card">
+                <h3>Add New Slot</h3>
+                <div class="form-group">
+                  <label>Provider</label>
+                  <select [(ngModel)]="newSlot.providerId">
+                    <option value="">— Select Provider —</option>
+                    @for (p of svc.providers; track p.id) {
+                      <option [value]="p.id">{{ p.name }}</option>
+                    }
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>Date</label>
+                  <input type="date" [(ngModel)]="newSlot.date" [min]="today" />
+                </div>
+                <div class="form-group">
+                  <label>Time</label>
+                  <input type="time" [(ngModel)]="newSlot.time" />
+                </div>
+                <div class="form-group">
+                  <label>Duration (minutes)</label>
+                  <select [(ngModel)]="newSlot.duration">
+                    <option [value]="30">30 min</option>
+                    <option [value]="45">45 min</option>
+                    <option [value]="60">60 min</option>
+                    <option [value]="90">90 min</option>
+                    <option [value]="120">120 min</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>Services (for this slot)</label>
+                  <select multiple [(ngModel)]="newSlot.serviceIds" class="multi-select">
+                    @for (s of svc.services; track s.id) {
+                      <option [value]="s.id">{{ s.name }}</option>
+                    }
+                  </select>
+                  <span class="form-hint">Hold Ctrl/Cmd to select multiple</span>
+                </div>
+                <button class="btn-gold" style="width:100%"
+                  [disabled]="!canAddSlot()"
+                  (click)="addNewSlot()">
+                  + Add Slot
+                </button>
+              </div>
+            </div>
+
+            <div class="slots-list-col">
+              <div class="slot-filter-row">
+                <select [(ngModel)]="slotProviderFilter" class="status-filter">
+                  <option value="">All Providers</option>
+                  @for (p of svc.providers; track p.id) {
+                    <option [value]="p.id">{{ p.name }}</option>
+                  }
+                </select>
+                <select [(ngModel)]="slotAvailFilter" class="status-filter">
+                  <option value="">All Availability</option>
+                  <option value="available">Available</option>
+                  <option value="taken">Taken</option>
+                </select>
+              </div>
+
+              <div class="data-table">
+                <div class="dt-head dt-head-slots">
+                  <span>Provider</span>
+                  <span>Date</span>
+                  <span>Time</span>
+                  <span>Duration</span>
+                  <span>Status</span>
+                  <span>Actions</span>
+                </div>
+                @for (slot of filteredSlots(); track slot.id) {
+                  <div class="dt-row dt-row-slots">
+                    <div class="dt-cell">{{ svc.getProviderById(slot.providerId)?.name }}</div>
+                    <div class="dt-cell">{{ svc.formatDate(slot.date) }}</div>
+                    <div class="dt-cell">{{ svc.formatTime(slot.time) }}</div>
+                    <div class="dt-cell">{{ slot.durationMinutes }} min</div>
+                    <div class="dt-cell">
+                      <span class="avail-badge" [class.available]="slot.isAvailable">
+                        {{ slot.isAvailable ? 'Available' : 'Taken' }}
+                      </span>
+                    </div>
+                    <div class="dt-cell dt-actions">
+                      <button class="icon-btn toggle-btn" (click)="svc.toggleSlotAvailability(slot.id)"
+                        title="Toggle availability">
+                        {{ slot.isAvailable ? '🔒' : '🔓' }}
+                      </button>
+                      <button class="icon-btn delete-btn" (click)="deleteSlot(slot.id)"
+                        title="Delete slot">🗑</button>
+                    </div>
+                  </div>
+                }
+                @if (filteredSlots().length === 0) {
+                  <div class="dt-empty">No slots found for this filter.</div>
+                }
+              </div>
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- TAB: Users -->
+      @if (activeTab() === 'users') {
+        <div class="tab-content animate-fadeInUp">
+          <div class="users-grid">
+            @for (user of svc.users; track user.id) {
+              <div class="user-card">
+                <div class="uc-avatar">{{ user.name[0] }}</div>
+                <div class="uc-info">
+                  <h4>{{ user.name }}</h4>
+                  <p>{{ user.email }}</p>
+                  <p>{{ user.phone }}</p>
+                  <span class="uc-role" [class.admin]="user.role === 'admin'">
+                    {{ user.role === 'admin' ? '⚙ Admin' : '👤 User' }}
+                  </span>
+                </div>
+                <div class="uc-stats">
+                  <div class="ucs">
+                    <strong>{{ getUserApptCount(user.id) }}</strong>
+                    <span>Appointments</span>
+                  </div>
+                  <div class="ucs">
+                    <strong>${{ getUserSpend(user.id) }}</strong>
+                    <span>Total Spent</span>
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+    }
+  </div>
+</div>

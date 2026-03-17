@@ -1,0 +1,294 @@
+<div class="schedule-page">
+  <div class="page-container">
+    @if (svc.currentUser().role !== "admin") {
+      <div class="access-denied">
+        <div class="ad-icon">🔒</div>
+        <h3>Admin Access Required</h3>
+        <p>
+          Switch to an Admin account using the user selector in the top
+          navigation bar.
+        </p>
+        <a routerLink="/" class="btn-primary">Go Home</a>
+      </div>
+    } @else {
+      <!-- Header -->
+      <div class="page-header">
+        <div>
+          <p class="section-label">Calendar View</p>
+          <h1>Schedule</h1>
+        </div>
+        <div class="header-controls">
+          <div class="view-toggle">
+            <button
+              [class.active]="viewMode() === 'day'"
+              (click)="viewMode.set('day')"
+            >
+              Day
+            </button>
+            <button
+              [class.active]="viewMode() === 'week'"
+              (click)="viewMode.set('week')"
+            >
+              Week
+            </button>
+          </div>
+          <select [(ngModel)]="providerFilter" class="provider-sel">
+            <option value="">All Providers</option>
+            @for (p of svc.providers; track p.id) {
+              <option [value]="p.id">{{ p.name }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <!-- Navigation -->
+      <div class="nav-bar">
+        <button class="nav-btn" (click)="navigate(-1)">← Prev</button>
+        <div class="nav-center">
+          <h2 class="nav-title">{{ navTitle() }}</h2>
+          <button class="today-btn" (click)="goToToday()">Today</button>
+        </div>
+        <button class="nav-btn" (click)="navigate(1)">Next →</button>
+      </div>
+
+      <!-- ===== DAILY VIEW ===== -->
+      @if (viewMode() === "day") {
+        <div class="day-view animate-fadeInUp">
+          <div class="day-summary">
+            <div class="ds-item">
+              <span class="ds-num">{{ dayAppointments().length }}</span>
+              <span class="ds-label">Appointments</span>
+            </div>
+            <div class="ds-item">
+              <span class="ds-num">{{ confirmedCount() }}</span>
+              <span class="ds-label">Confirmed</span>
+            </div>
+            <div class="ds-item">
+              <span class="ds-num">${{ dayRevenue() }}</span>
+              <span class="ds-label">Day Revenue</span>
+            </div>
+            <div class="ds-item">
+              <span class="ds-num">{{ availableSlotsCount() }}</span>
+              <span class="ds-label">Open Slots</span>
+            </div>
+          </div>
+
+          <div class="day-grid">
+            <!-- Time column -->
+            <div class="time-col">
+              @for (hour of hours; track hour) {
+                <div class="time-cell">{{ formatHour(hour) }}</div>
+              }
+            </div>
+
+            <!-- Provider columns -->
+            @for (provider of visibleProviders(); track provider.id) {
+              <div class="provider-col">
+                <div class="pcol-header">
+                  <div class="pcol-avatar">{{ provider.avatar }}</div>
+                  <div>
+                    <div class="pcol-name">{{ provider.name }}</div>
+                    <div class="pcol-spec">{{ provider.specialty }}</div>
+                  </div>
+                </div>
+                <div class="pcol-body">
+                  @for (hour of hours; track hour) {
+                    <div
+                      class="hour-cell"
+                      [class.current]="isCurrentHour(hour)"
+                    >
+                      @if (getApptAt(provider.id, hour); as appt) {
+                        <div
+                          class="appt-block"
+                          [class]="'status-' + appt.status"
+                          [style.height.px]="getBlockHeight(appt)"
+                          (click)="selectedAppt.set(appt)"
+                        >
+                          <div class="ab-time">
+                            {{ svc.formatTime(appt.time) }}
+                          </div>
+                          <div class="ab-name">{{ appt.userName }}</div>
+                          <div class="ab-service">
+                            {{ svc.getServiceById(appt.serviceId)?.name }}
+                          </div>
+                        </div>
+                      }
+                      @if (
+                        !getApptAt(provider.id, hour) &&
+                        getSlotAt(provider.id, hour)
+                      ) {
+                        <div class="open-slot-block">Open</div>
+                      }
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+      <!-- ===== WEEKLY VIEW ===== -->
+      @if (viewMode() === "week") {
+        <div class="week-view animate-fadeInUp">
+          <div class="week-summary">
+            <div class="ds-item">
+              <span class="ds-num">{{ weekAppointments().length }}</span>
+              <span class="ds-label">This Week</span>
+            </div>
+            <div class="ds-item">
+              <span class="ds-num">{{ weekConfirmed() }}</span>
+              <span class="ds-label">Confirmed</span>
+            </div>
+            <div class="ds-item">
+              <span class="ds-num">${{ weekRevenue() }}</span>
+              <span class="ds-label">Week Revenue</span>
+            </div>
+          </div>
+
+          <div class="week-grid">
+            <!-- Header row -->
+            <div class="week-header">
+              <div class="wh-time"></div>
+              @for (day of weekDays(); track day.date) {
+                <div class="wh-day" [class.today]="svc.isToday(day.date)">
+                  <div class="wh-day-name">{{ day.name }}</div>
+                  <div class="wh-day-num">{{ day.num }}</div>
+                  @if (svc.isToday(day.date)) {
+                    <div class="wh-today-dot"></div>
+                  }
+                </div>
+              }
+            </div>
+
+            <!-- Hour rows -->
+            <div class="week-body">
+              @for (hour of hours; track hour) {
+                <div class="week-row">
+                  <div class="wr-time">{{ formatHour(hour) }}</div>
+                  @for (day of weekDays(); track day.date) {
+                    <div
+                      class="wr-cell"
+                      [class.today]="svc.isToday(day.date)"
+                      [class.current]="
+                        isCurrentHour(hour) && svc.isToday(day.date)
+                      "
+                    >
+                      @for (
+                        appt of getApptsDayHour(day.date, hour);
+                        track appt.id
+                      ) {
+                        <div
+                          class="week-appt-block"
+                          [class]="'status-' + appt.status"
+                          (click)="selectedAppt.set(appt)"
+                        >
+                          <div class="wab-time">
+                            {{ svc.formatTime(appt.time) }}
+                          </div>
+                          <div class="wab-name">{{ appt.userName }}</div>
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- ===== APPOINTMENT DETAIL MODAL ===== -->
+      @if (selectedAppt()) {
+        <div class="modal-overlay" (click)="selectedAppt.set(null)">
+          <div class="modal appt-modal" (click)="$event.stopPropagation()">
+            <div class="modal-header">
+              <h3>Appointment Details</h3>
+              <button class="modal-close" (click)="selectedAppt.set(null)">
+                ✕
+              </button>
+            </div>
+            <div class="modal-body">
+              <div class="am-status-row">
+                <span class="badge badge-{{ selectedAppt()!.status }}">{{
+                  selectedAppt()!.status
+                }}</span>
+                <span class="am-id">#{{ selectedAppt()!.id }}</span>
+              </div>
+              <div class="am-grid">
+                <div class="am-row">
+                  <span class="am-icon">👤</span>
+                  <div>
+                    <strong>{{ selectedAppt()!.userName }}</strong>
+                    <p>{{ selectedAppt()!.userEmail }}</p>
+                    <p>{{ selectedAppt()!.userPhone }}</p>
+                  </div>
+                </div>
+                <div class="am-row">
+                  <span class="am-icon">🩺</span>
+                  <div>
+                    <strong>{{
+                      svc.getServiceById(selectedAppt()!.serviceId)?.name
+                    }}</strong>
+                    <p>
+                      with
+                      {{
+                        svc.getProviderById(selectedAppt()!.providerId)?.name
+                      }}
+                    </p>
+                  </div>
+                </div>
+                <div class="am-row">
+                  <span class="am-icon">📅</span>
+                  <div>
+                    <strong>{{
+                      svc.formatDateLong(selectedAppt()!.date)
+                    }}</strong>
+                    <p>
+                      {{ svc.formatTime(selectedAppt()!.time) }} ·
+                      {{ selectedAppt()!.durationMinutes }} min
+                    </p>
+                  </div>
+                </div>
+                <div class="am-row">
+                  <span class="am-icon">💳</span>
+                  <div>
+                    <strong>${{ selectedAppt()!.price }}</strong>
+                    <p>
+                      {{
+                        selectedAppt()!.status === "completed"
+                          ? "Paid"
+                          : "Due at venue"
+                      }}
+                    </p>
+                  </div>
+                </div>
+                @if (selectedAppt()!.notes) {
+                  <div class="am-row">
+                    <span class="am-icon">📝</span>
+                    <div>
+                      <strong>Notes</strong>
+                      <p>{{ selectedAppt()!.notes }}</p>
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button class="btn-secondary" (click)="selectedAppt.set(null)">
+                Close
+              </button>
+              <a
+                routerLink="/appointments"
+                class="btn-primary"
+                (click)="selectedAppt.set(null)"
+              >
+                Manage →
+              </a>
+            </div>
+          </div>
+        </div>
+      }
+    }
+  </div>
+</div>

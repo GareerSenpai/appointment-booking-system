@@ -1,0 +1,145 @@
+<div class="appts-page">
+  <div class="page-container">
+    <div class="page-header">
+      <div>
+        <p class="section-label">Your Bookings</p>
+        <h1>My Appointments</h1>
+      </div>
+      <a routerLink="/book" class="btn-gold">+ Book New</a>
+    </div>
+
+    <!-- Filters -->
+    <div class="filter-bar">
+      @for (f of filters; track f.value) {
+        <button class="filter-chip"
+          [class.active]="activeFilter() === f.value"
+          (click)="activeFilter.set(f.value)">
+          {{ f.label }}
+          <span class="chip-count">{{ getCount(f.value) }}</span>
+        </button>
+      }
+    </div>
+
+    <!-- Appointments List -->
+    @if (filteredAppts().length > 0) {
+      <div class="appts-list">
+        @for (appt of filteredAppts(); track appt.id) {
+          <div class="appt-card" [class]="'status-' + appt.status">
+            <div class="appt-date-col">
+              <div class="adc-day">{{ getDayName(appt.date) }}</div>
+              <div class="adc-num">{{ getDayNum(appt.date) }}</div>
+              <div class="adc-month">{{ getMonth(appt.date) }}</div>
+              @if (svc.isToday(appt.date)) {
+                <div class="adc-today">Today</div>
+              }
+            </div>
+
+            <div class="appt-main">
+              <div class="appt-top">
+                <div>
+                  <h3>{{ svc.getServiceById(appt.serviceId)?.name }}</h3>
+                  <p class="appt-provider">with {{ svc.getProviderById(appt.providerId)?.name }}</p>
+                </div>
+                <span class="badge badge-{{ appt.status }}">{{ appt.status }}</span>
+              </div>
+              <div class="appt-meta">
+                <span>🕐 {{ svc.formatTime(appt.time) }}</span>
+                <span>⏱ {{ appt.durationMinutes }} min</span>
+                <span>💳 ${{ appt.price }}</span>
+                @if (appt.notes) {
+                  <span>📝 {{ appt.notes }}</span>
+                }
+              </div>
+            </div>
+
+            <div class="appt-actions">
+              @if (appt.status === 'confirmed' || appt.status === 'pending') {
+                <button class="btn-secondary btn-sm" (click)="openReschedule(appt)">Reschedule</button>
+                <button class="btn-danger btn-sm" (click)="confirmCancel(appt.id)">Cancel</button>
+              }
+              @if (appt.status === 'cancelled' || appt.status === 'completed') {
+                <a routerLink="/book" class="btn-primary btn-sm">Rebook</a>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="empty-state">
+        <div class="empty-icon">📅</div>
+        <h3>No appointments found</h3>
+        <p>You don't have any {{ activeFilter() !== 'all' ? activeFilter() : '' }} appointments yet.</p>
+        <a routerLink="/book" class="btn-gold">Book Your First Appointment →</a>
+      </div>
+    }
+
+    <!-- Reschedule Modal -->
+    @if (reschedulingAppt()) {
+      <div class="modal-overlay" (click)="closeReschedule()">
+        <div class="modal" (click)="$event.stopPropagation()">
+          <div class="modal-header">
+            <h3>Reschedule Appointment</h3>
+            <button class="modal-close" (click)="closeReschedule()">✕</button>
+          </div>
+          <div class="modal-body">
+            <p class="modal-sub">
+              Rescheduling: <strong>{{ svc.getServiceById(reschedulingAppt()!.serviceId)?.name }}</strong>
+              with {{ svc.getProviderById(reschedulingAppt()!.providerId)?.name }}
+            </p>
+            <div class="form-group">
+              <label>Select New Date</label>
+              <select [(ngModel)]="newDate" (change)="newSlot = ''">
+                <option value="">— Choose date —</option>
+                @for (d of reschedDates(); track d) {
+                  <option [value]="d">{{ svc.formatDate(d) }}</option>
+                }
+              </select>
+            </div>
+            @if (newDate) {
+              <div class="form-group">
+                <label>Select New Time</label>
+                <div class="slot-grid">
+                  @for (slot of reschedSlots(); track slot.id) {
+                    <button class="rslot-btn"
+                      [class.available]="slot.isAvailable"
+                      [class.selected]="newSlot === slot.id"
+                      [disabled]="!slot.isAvailable"
+                      (click)="newSlot = slot.id">
+                      {{ svc.formatTime(slot.time) }}
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+          <div class="modal-footer">
+            <button class="btn-secondary" (click)="closeReschedule()">Cancel</button>
+            <button class="btn-primary" [disabled]="!newSlot" (click)="doReschedule()">
+              Confirm Reschedule
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- Cancel Confirm Modal -->
+    @if (cancellingId()) {
+      <div class="modal-overlay" (click)="cancellingId.set(null)">
+        <div class="modal modal-sm" (click)="$event.stopPropagation()">
+          <div class="modal-header">
+            <h3>Cancel Appointment?</h3>
+            <button class="modal-close" (click)="cancellingId.set(null)">✕</button>
+          </div>
+          <div class="modal-body">
+            <p>This action cannot be undone. The slot will be released and made available to others.</p>
+          </div>
+          <div class="modal-footer">
+            <button class="btn-secondary" (click)="cancellingId.set(null)">Keep It</button>
+            <button class="btn-danger" (click)="doCancel()">Yes, Cancel</button>
+          </div>
+        </div>
+      </div>
+    }
+
+  </div>
+</div>

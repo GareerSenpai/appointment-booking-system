@@ -1,0 +1,133 @@
+<div class="home">
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-bg">
+      <div class="hero-circle c1"></div>
+      <div class="hero-circle c2"></div>
+      <div class="hero-circle c3"></div>
+    </div>
+    <div class="page-container hero-inner">
+      <div class="hero-text animate-fadeInUp">
+        <p class="section-label">Premium Booking Platform</p>
+        <h1>Schedule your <em>perfect</em> appointment</h1>
+        <p class="hero-sub">
+          Book with top-rated physicians, wellness experts, and beauty professionals — all in one place.
+        </p>
+        <div class="hero-actions">
+          <a routerLink="/book" class="btn-gold">Book Appointment →</a>
+          <a routerLink="/appointments" class="btn-secondary">My Appointments</a>
+        </div>
+        <div class="hero-stats">
+          <div class="stat">
+            <span class="stat-n">{{ svc.providers.length }}</span>
+            <span class="stat-l">Specialists</span>
+          </div>
+          <div class="stat-div"></div>
+          <div class="stat">
+            <span class="stat-n">{{ svc.services.length }}</span>
+            <span class="stat-l">Services</span>
+          </div>
+          <div class="stat-div"></div>
+          <div class="stat">
+            <span class="stat-n">{{ svc.stats().confirmed + svc.stats().completed }}</span>
+            <span class="stat-l">Bookings</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-card animate-fadeInUp" style="animation-delay: 0.15s">
+        <div class="hcard-header">
+          <span>Today's Overview</span>
+          <span class="hcard-date">{{ todayDate }}</span>
+        </div>
+        @if (svc.todayAppointments().length > 0) {
+          @for (appt of svc.todayAppointments().slice(0, 3); track appt.id) {
+            <div class="hcard-appt">
+              <div class="hcard-time">{{ svc.formatTime(appt.time) }}</div>
+              <div class="hcard-info">
+                <div class="hcard-name">{{ svc.getProviderById(appt.providerId)?.name }}</div>
+                <div class="hcard-service">{{ svc.getServiceById(appt.serviceId)?.name }}</div>
+              </div>
+              <span class="badge badge-{{ appt.status }}">{{ appt.status }}</span>
+            </div>
+          }
+          @if (svc.todayAppointments().length > 3) {
+            <p class="hcard-more">+{{ svc.todayAppointments().length - 3 }} more today</p>
+          }
+        } @else {
+          <div class="hcard-empty">
+            <span>📅</span>
+            <p>No appointments today</p>
+            <a routerLink="/book" class="btn-primary btn-sm">Book Now</a>
+          </div>
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- SERVICES -->
+  <section class="services-section">
+    <div class="page-container">
+      <div class="section-head">
+        <p class="section-label">What We Offer</p>
+        <h2>Our Services</h2>
+      </div>
+      <div class="services-grid">
+        @for (service of svc.services; track service.id) {
+          <div class="service-card" [style.background]="service.color">
+            <div class="sc-icon">{{ service.icon }}</div>
+            <div class="sc-cat">{{ service.category }}</div>
+            <h3>{{ service.name }}</h3>
+            <p>{{ service.description }}</p>
+            <div class="sc-footer">
+              <span class="sc-duration">{{ service.duration }} min</span>
+              <span class="sc-price">${{ service.price }}</span>
+            </div>
+            <a routerLink="/book" class="sc-book">Book →</a>
+          </div>
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- PROVIDERS -->
+  <section class="providers-section">
+    <div class="page-container">
+      <div class="section-head">
+        <p class="section-label">Our Team</p>
+        <h2>Meet the Specialists</h2>
+      </div>
+      <div class="providers-grid">
+        @for (provider of svc.providers; track provider.id) {
+          <div class="provider-card">
+            <div class="pc-avatar">{{ provider.avatar }}</div>
+            <div class="pc-info">
+              <h4>{{ provider.name }}</h4>
+              <p class="pc-specialty">{{ provider.specialty }}</p>
+              <p class="pc-bio">{{ provider.bio }}</p>
+              <div class="pc-meta">
+                <span class="pc-rating">★ {{ provider.rating }}</span>
+                <span class="pc-reviews">{{ provider.reviewCount }} reviews</span>
+                <span class="pc-exp">{{ provider.experience }}</span>
+              </div>
+            </div>
+            <a routerLink="/book" class="btn-primary btn-sm">Book</a>
+          </div>
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="cta-section">
+    <div class="page-container cta-inner">
+      <div>
+        <h2>Ready to take care of yourself?</h2>
+        <p>Join hundreds who trust Appointly for seamless healthcare and wellness booking.</p>
+      </div>
+      <a routerLink="/book" class="btn-gold">Get Started →</a>
+    </div>
+  </section>
+
+</div>

@@ -1,0 +1,8 @@
+{
+  "name": "Appointly",
+  "short_name": "Appointly",
+  "icons": [],
+  "theme_color": "#1c1a2e",
+  "background_color": "#f8f4ee",
+  "display": "standalone"
+}

@@ -1,0 +1,73 @@
+<nav class="navbar">
+  <div class="nav-inner page-container">
+    <a routerLink="/" class="nav-brand">
+      <span class="brand-icon">◈</span>
+      <span class="brand-name">Appointly</span>
+    </a>
+
+    <ul class="nav-links">
+      <li>
+        <a
+          routerLink="/"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: true }"
+          >Home</a
+        >
+      </li>
+      <li><a routerLink="/book" routerLinkActive="active">Book</a></li>
+      <li>
+        <a routerLink="/appointments" routerLinkActive="active"
+          >My Appointments</a
+        >
+      </li>
+      @if (svc.currentUser().role === "admin") {
+        <li>
+          <a routerLink="/schedule" routerLinkActive="active">Schedule</a>
+        </li>
+        <li>
+          <a routerLink="/admin" routerLinkActive="active" class="admin-link"
+            >Admin</a
+          >
+        </li>
+      }
+    </ul>
+
+    <div class="nav-right">
+      <div class="user-switcher">
+        <div class="user-avatar">{{ svc.currentUser().name[0] }}</div>
+        <select class="user-select" (change)="switchUser($event)">
+          @for (user of svc.users; track user.id) {
+            <option
+              [value]="user.id"
+              [selected]="user.id === svc.currentUser().id"
+            >
+              {{ user.name }} {{ user.role === "admin" ? "(Admin)" : "" }}
+            </option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <button class="nav-mobile-toggle" (click)="mobileOpen.set(!mobileOpen())">
+      @if (mobileOpen()) {
+        ✕
+      } @else {
+        ☰
+      }
+    </button>
+  </div>
+
+  @if (mobileOpen()) {
+    <div class="nav-mobile-menu">
+      <a routerLink="/" (click)="mobileOpen.set(false)">Home</a>
+      <a routerLink="/book" (click)="mobileOpen.set(false)">Book Appointment</a>
+      <a routerLink="/appointments" (click)="mobileOpen.set(false)"
+        >My Appointments</a
+      >
+      <a routerLink="/schedule" (click)="mobileOpen.set(false)">Schedule</a>
+      @if (svc.currentUser().role === "admin") {
+        <a routerLink="/admin" (click)="mobileOpen.set(false)">Admin Panel</a>
+      }
+    </div>
+  }
+</nav>
